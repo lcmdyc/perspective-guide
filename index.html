@@ -3,25 +3,29 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>透视尺参考线</title>
+<title>透视尺参考线 · Perspective Guide</title>
+<link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin>
+<link rel="stylesheet" href="https://fontsapi.zeoseven.com/185/main/result.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="topbar">
+<div class="topbar" id="topbarArea">
   <span class="tb-icon">📐</span>
   <div><span class="tb-title">透视尺参考线</span><span class="tb-sub">Perspective Guide</span></div>
   <div class="tb-space"></div>
+  <button class="tb-btn" id="tourBtn" onclick="startTour(true)">📖 新手引导</button>
   <button class="tb-btn" id="measureBtn" onclick="toggleMeasure()">🔍 测量模式</button>
   <button class="tb-btn" onclick="resetVPs()">↺ 重置</button>
   <button class="tb-btn danger" onclick="clearAll()">✕ 清除</button>
 </div>
+
 <div class="main">
   <div class="canvas-area">
     <div class="canvas-outer" id="canvasOuter">
       <div id="cWrap">
         <canvas id="cv"></canvas>
         <div id="hitOv"></div>
-        <div class="mode-bar green" id="drawBar"><span class="dot"></span>画线模式 — 拖拽绘线 · 拖拽端点修改</div>
+        <div class="mode-bar green" id="drawBar"><span class="dot"></span>画线模式 — 拖拽绘线 · 拖拽端点微调</div>
         <div class="mode-bar purple" id="measureBar"><span class="dot"></span>测量模式 — 拖动灭点 · 点击标记 · 移动检查</div>
       </div>
     </div>
@@ -30,25 +34,33 @@
       <div class="horizon-info" id="horizonInfo">地平线由灭点自动计算</div>
     </div>
   </div>
+
   <div class="sidebar">
     <!-- 测量面板 -->
     <div class="panel purple" id="measurePanel">
-      <div class="panel-title"><span>🔍 测量模式</span><button class="btn btn-sm btn-secondary" onclick="toggleMeasure()">✕ 退出</button></div>
+      <div class="panel-title">
+        <span>🔍 测量模式</span>
+        <button class="btn btn-sm btn-secondary" onclick="toggleMeasure()">✕ 退出</button>
+      </div>
       <div class="panel-info">地平线锁定 · 灭点沿地平线左右滑动 · 点击画布标记参考点（最多4个）</div>
-      <div style="font-size:9px;color:var(--purple);font-weight:600">检查的灭点：</div>
+      <div class="sub-label purple-txt">检查的灭点：</div>
       <div class="mv-list" id="mvList"></div>
       <div class="mv-ctrl">
-        <span style="font-size:9px;color:var(--purple);font-weight:600" id="pinLabel">标记点：0 / 4</span>
+        <span class="sub-label purple-txt" id="pinLabel">标记点：0 / 4</span>
         <span class="mv-clr" onclick="clearPins()">清除标记</span>
       </div>
       <div class="mv-hide-row" id="hideRow" style="display:none">
         <input type="checkbox" id="hideLines" onchange="draw()">
-        <label for="hideLines" style="font-size:10px;color:var(--text-dim);cursor:pointer;user-select:none">标记点存在时隐藏放射线</label>
+        <label for="hideLines" class="cb-lbl">标记点存在时隐藏放射线</label>
       </div>
     </div>
+
     <!-- 由线到点面板 -->
     <div class="panel green" id="l2pPanel">
-      <div class="panel-title"><span>📏 由线到点 <span id="l2pVPName" style="font-size:10px;color:var(--text-dim);font-weight:400"></span></span><button class="btn btn-sm btn-secondary" onclick="cancelL2P()">✕ 退出</button></div>
+      <div class="panel-title">
+        <span>📏 由线到点 <span id="l2pVPName" class="vp-sub-tag"></span></span>
+        <button class="btn btn-sm btn-secondary" onclick="cancelL2P()">✕ 退出</button>
+      </div>
       <div class="panel-info" id="l2pStatus">请在画布上拖拽绘制第 1 条线段…</div>
       <div class="l2p-lines" id="l2pLines"></div>
       <div class="l2p-result" id="l2pResult" style="display:none"></div>
@@ -57,23 +69,25 @@
         <button class="btn btn-primary" id="l2pConfirm" disabled onclick="confirmL2P()">✓ 确认移动</button>
       </div>
     </div>
+
     <div class="sb-scroll">
-      <div class="card">
+      <div class="card" id="cardType">
         <div class="card-title">🔲 透视类型</div>
-        <div class="type-grid">
+        <div class="type-grid" id="typeGrid">
           <button class="type-btn active" data-t="1" onclick="setType(1)"><span class="icon">⟵●⟶</span>一点透视</button>
           <button class="type-btn" data-t="2" onclick="setType(2)"><span class="icon">◁●▷</span>两点透视</button>
           <button class="type-btn" data-t="3" onclick="setType(3)"><span class="icon">△●▽</span>三点透视</button>
           <button class="type-btn" data-t="5" onclick="setType(5)"><span class="icon">◉</span>鱼眼透视</button>
         </div>
       </div>
-      <div class="card">
+
+      <div class="card" id="cardImg">
         <div class="card-title">🖼 参考图片</div>
         <div id="dropZone" onclick="document.getElementById('imgFile').click()"
              ondragover="event.preventDefault();this.classList.add('dragover')"
              ondragleave="this.classList.remove('dragover')"
              ondrop="onDrop(event)">
-          <span class="di">📂</span><div><b>点击上传 / 拖拽</b><span>JPG · PNG · WEBP</span></div>
+          <span class="di">📂</span><div><b>点击上传 / 拖拽垫图</b><span>JPG · PNG · WEBP</span></div>
         </div>
         <input type="file" id="imgFile" accept="image/*" onchange="loadImg(event)">
         <div class="img-row"><span class="setting-lbl">透明度</span><div id="s_imgOp"></div></div>
@@ -83,8 +97,9 @@
           <button class="btn btn-danger btn-sm" onclick="clearImg()">✕</button>
         </div>
       </div>
-      <div class="card">
-        <div class="card-title">🌅 地平线</div>
+
+      <div class="card" id="cardHorizon">
+        <div class="card-title">🌅 地平线控制</div>
         <div class="toggle-row">
           <div class="tg-desc"><div class="tg-l">强制水平</div><div class="tg-s">左右灭点吸附同一Y轴</div></div>
           <label class="tg-sw"><input type="checkbox" id="forceH" onchange="onForceH()"><span class="tg-sl"></span></label>
@@ -94,27 +109,10 @@
           <label class="tg-sw gold"><input type="checkbox" id="lockY" onchange="onLockY()"><span class="tg-sl"></span></label>
         </div>
       </div>
-      <div class="card">
-        <div class="card-title">🖨 导出设置</div>
-        <div style="font-size:9px;color:var(--text-dim);margin-bottom:4px;font-weight:600">输出尺寸</div>
-        <div class="export-grid">
-          <button class="exp-sz-btn active" data-w="1920" data-h="1080" onclick="selExpSz(this)">1920×1080</button>
-          <button class="exp-sz-btn" data-w="2560" data-h="1440" onclick="selExpSz(this)">2560×1440</button>
-          <button class="exp-sz-btn" data-w="3840" data-h="2160" onclick="selExpSz(this)">3840×2160</button>
-          <button class="exp-sz-btn" data-w="4096" data-h="4096" onclick="selExpSz(this)">4096×4096</button>
-        </div>
-        <div style="font-size:9px;color:var(--text-dim);margin-bottom:4px;font-weight:600">格式</div>
-        <div class="exp-fmt-row">
-          <button class="exp-fmt-btn active" data-f="png" onclick="selExpFmt(this)">PNG</button>
-          <button class="exp-fmt-btn" data-f="jpeg" onclick="selExpFmt(this)">JPG</button>
-          <button class="exp-fmt-btn" data-f="webp" onclick="selExpFmt(this)">WEBP</button>
-        </div>
-        <div class="exp-cb-row"><input type="checkbox" id="expTrans"><label for="expTrans" style="font-size:10px;color:var(--text-dim);cursor:pointer">透明背景（PNG/WEBP）</label></div>
-        <div class="exp-cb-row" style="margin-bottom:0"><input type="checkbox" id="expBg" checked><label for="expBg" style="font-size:10px;color:var(--text-dim);cursor:pointer">包含参考图片</label></div>
-      </div>
-      <div class="card">
+
+      <div class="card" id="cardVP">
         <div class="coll-hdr" onclick="toggleSec('vpSec','vpArrow')">
-          <div class="card-title" style="margin:0">📍 灭点 &amp; HAL</div>
+          <div class="card-title" style="margin:0">📍 灭点 &amp; HAL 样式</div>
           <span class="coll-arrow open" id="vpArrow">▶</span>
         </div>
         <div class="coll-body" id="vpSec" style="max-height:4000px">
@@ -122,7 +120,27 @@
           <div class="vp-list" id="vpList"></div>
         </div>
       </div>
-      <div class="card">
+
+      <div class="card" id="cardExport">
+        <div class="card-title">🖨 导出设置</div>
+        <div class="sub-label">输出尺寸</div>
+        <div class="export-grid">
+          <button class="exp-sz-btn active" data-w="1920" data-h="1080" onclick="selExpSz(this)">1920×1080</button>
+          <button class="exp-sz-btn" data-w="2560" data-h="1440" onclick="selExpSz(this)">2560×1440</button>
+          <button class="exp-sz-btn" data-w="3840" data-h="2160" onclick="selExpSz(this)">3840×2160</button>
+          <button class="exp-sz-btn" data-w="4096" data-h="2304" onclick="selExpSz(this)">4096×2304</button>
+        </div>
+        <div class="sub-label">格式</div>
+        <div class="exp-fmt-row">
+          <button class="exp-fmt-btn active" data-f="png" onclick="selExpFmt(this)">PNG</button>
+          <button class="exp-fmt-btn" data-f="jpeg" onclick="selExpFmt(this)">JPG</button>
+          <button class="exp-fmt-btn" data-f="webp" onclick="selExpFmt(this)">WEBP</button>
+        </div>
+        <div class="exp-cb-row"><input type="checkbox" id="expTrans"><label for="expTrans" class="cb-lbl">透明背景（PNG/WEBP）</label></div>
+        <div class="exp-cb-row" style="margin-bottom:0"><input type="checkbox" id="expBg" checked><label for="expBg" class="cb-lbl">包含参考图片</label></div>
+      </div>
+
+      <div class="card" id="cardGlobal">
         <div class="coll-hdr" onclick="toggleSec('glSec','glArrow')">
           <div class="card-title" style="margin:0">⚙️ 全局设置</div>
           <span class="coll-arrow open" id="glArrow">▶</span>
@@ -130,10 +148,15 @@
         <div class="coll-body" id="glSec" style="max-height:200px">
           <div style="height:7px"></div>
           <div class="setting-row"><span class="setting-lbl">延伸长度</span><div id="s_lineLen"></div></div>
+          <div class="toggle-row" id="fisheyeClipRow" style="margin-top:6px;display:none">
+            <div class="tg-desc"><div class="tg-l">鱼眼圈内裁剪</div><div class="tg-s">中心放射线限制在鱼眼球面内</div></div>
+            <label class="tg-sw"><input type="checkbox" id="clipFisheye" onchange="onClipFisheye()"><span class="tg-sl"></span></label>
+          </div>
         </div>
       </div>
     </div>
-    <div class="sb-footer">
+
+    <div class="sb-footer" id="sbFooter">
       <div class="btn-row">
         <button class="btn btn-secondary" onclick="resetVPs()">↺ 重置灭点</button>
         <button class="btn btn-danger" onclick="clearAll()">✕ 清除</button>
@@ -142,11 +165,38 @@
     </div>
   </div>
 </div>
+
 <div id="statusBar">
   <span id="statusTxt">就绪 — 点击画布创建灭点</span>
   <span class="status-badge" id="statusType">一点透视</span>
 </div>
+
+<!-- 新手导航遮罩层 -->
+<div id="tourOverlay" class="tour-overlay" aria-hidden="true">
+  <div id="tourSpotlight" class="tour-spotlight"></div>
+  <div id="tourPopover" class="tour-popover">
+    <div class="tour-head">
+      <span class="tour-step-badge" id="tourStepBadge">1 / 7</span>
+      <button class="tour-close" onclick="endTour()" title="退出引导 (Esc)">✕</button>
+    </div>
+    <h3 class="tour-title" id="tourTitle"></h3>
+    <p class="tour-desc" id="tourDesc"></p>
+    <div class="tour-dots" id="tourDots"></div>
+    <div class="tour-foot">
+      <label class="tour-dont-show">
+        <input type="checkbox" id="tourDontShow" checked> 下次不再自动弹出
+      </label>
+      <div class="tour-nav">
+        <button class="btn btn-secondary btn-sm" id="tourPrevBtn" onclick="stepTour(-1)">上一步</button>
+        <button class="btn btn-primary btn-sm" id="tourNextBtn" onclick="stepTour(1)">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
 <script src="scrubber.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
